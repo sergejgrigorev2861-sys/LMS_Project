@@ -8,6 +8,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/', include('lms.urls')),
     path('', views.home, name='home'),
+    path('api/', include('users.urls')),
 ]
 
 if settings.DEBUG:
