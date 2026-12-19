@@ -19,3 +19,7 @@ class UserCreateAPIView(generics.CreateAPIView):
     queryset = User.objects.all()
     serializer_class = UserSerializer
     permission_classes = [AllowAny]
+
+    def perform_create(self, serializer):
+        email = serializer.validated_data.get('email')
+        serializer.save(username=email)
