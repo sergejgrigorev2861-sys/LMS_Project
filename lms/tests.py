@@ -1,9 +1,23 @@
 from django.test import TestCase
 from rest_framework.test import APIClient
 from rest_framework import status
-from .models import Course, Lesson
+from .models import Course, Lesson, Subscription
 from users.models import User
 from django.contrib.auth.models import Group
+from .validators import validate_youtube_link
+from django.core.exceptions import ValidationError
+
+
+class ValidatorTestCase(TestCase):
+    def test_valid_youtube_link(self):
+        validate_youtube_link('https://www.youtube.com/watch?v=abc')
+        validate_youtube_link('https://youtu.be/abc')
+
+    def test_invalid_link(self):
+        with self.assertRaises(ValidationError):
+            validate_youtube_link('https://vk.com/video')
+        with self.assertRaises(ValidationError):
+            validate_youtube_link('https://rutube.ru/video')
 
 
 class CourseAPITestCase(TestCase):
@@ -32,6 +46,14 @@ class CourseAPITestCase(TestCase):
         response = self.client.post('/api/courses/', {'title': 'Новый курс'})
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
 
+    def test_update_course(self):
+        response = self.client.patch(f'/api/courses/{self.course.id}/', {'title': 'Обновленный курс'})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_delete_course(self):
+        response = self.client.delete(f'/api/courses/{self.course.id}/')
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+
     def test_moderator_cannot_create_course(self):
         self.client.force_authenticate(user=self.moderator)
         response = self.client.post('/api/courses/', {'title': 'Курс модератора'})
@@ -41,3 +63,98 @@ class CourseAPITestCase(TestCase):
         self.client.force_authenticate(user=None)
         response = self.client.get('/api/courses/')
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_course_str(self):
+        self.assertEqual(str(self.course), 'Тестовый курс')
+
+
+class LessonAPITestCase(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            email='test@example.com',
+            username='testuser',
+            password='testpass123'
+        )
+        self.other_user = User.objects.create_user(
+            email='other@example.com',
+            username='other',
+            password='otherpass123'
+        )
+        self.moderator = User.objects.create_user(
+            email='moderator@example.com',
+            username='moderator',
+            password='modpass123'
+        )
+        self.moderator_group, _ = Group.objects.get_or_create(name='Модераторы')
+        self.moderator.groups.add(self.moderator_group)
+        self.client = APIClient()
+        self.client.force_authenticate(user=self.user)
+        self.course = Course.objects.create(title='Тестовый курс', owner=self.user)
+        self.lesson = Lesson.objects.create(title='Тестовый урок', course=self.course, owner=self.user)
+
+    def test_get_lessons(self):
+        response = self.client.get('/api/lessons/')
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_create_lesson(self):
+        response = self.client.post('/api/lessons/', {
+            'title': 'Новый урок',
+            'course': self.course.id
+        })
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+    def test_create_lesson_with_invalid_url(self):
+        response = self.client.post('/api/lessons/', {
+            'title': 'Урок с плохой ссылкой',
+            'course': self.course.id,
+            'video_url': 'https://vk.com/video'
+        })
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_update_lesson(self):
+        response = self.client.patch(f'/api/lessons/{self.lesson.id}/', {'title': 'Обновленный урок'})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_delete_lesson(self):
+        response = self.client.delete(f'/api/lessons/{self.lesson.id}/')
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+
+    def test_create_lesson_in_other_course(self):
+        other_course = Course.objects.create(title='Чужой курс', owner=self.other_user)
+        response = self.client.post('/api/lessons/', {
+            'title': 'Урок в чужом курсе',
+            'course': other_course.id
+        })
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_moderator_cannot_create_lesson(self):
+        self.client.force_authenticate(user=self.moderator)
+        response = self.client.post('/api/lessons/', {
+            'title': 'Урок модератора',
+            'course': self.course.id
+        })
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_unauthenticated_gets_401(self):
+        self.client.force_authenticate(user=None)
+        response = self.client.get('/api/lessons/')
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_subscribe(self):
+        response = self.client.post('/api/subscribe/', {'course_id': self.course.id})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['message'], 'Подписка добавлена')
+
+    def test_unsubscribe(self):
+        Subscription.objects.create(user=self.user, course=self.course)
+        response = self.client.post('/api/subscribe/', {'course_id': self.course.id})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data['message'], 'Подписка удалена')
+
+    def test_is_subscribed_true(self):
+        Subscription.objects.create(user=self.user, course=self.course)
+        response = self.client.get(f'/api/courses/{self.course.id}/')
+        self.assertTrue(response.data['is_subscribed'])
+
+    def test_lesson_str(self):
+        self.assertEqual(str(self.lesson), 'Тестовый урок')
