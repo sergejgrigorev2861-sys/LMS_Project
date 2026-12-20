@@ -4,6 +4,7 @@ from .serializers import CourseSerializer, LessonSerializer
 from django.shortcuts import render
 from .permissions import IsModerator, IsNotModerator, IsOwner, IsModeratorOrOwner
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.exceptions import PermissionDenied
 
 
 # ViewSet для курса (полный CRUD)
@@ -36,6 +37,9 @@ class LessonListCreateView(generics.ListCreateAPIView):
         return Lesson.objects.filter(owner=self.request.user)
 
     def perform_create(self, serializer):
+        course = serializer.validated_data.get('course')
+        if course.owner != self.request.user:
+            raise PermissionDenied('Нельзя создавать урок в чужом курсе.')
         serializer.save(owner=self.request.user)
 
     def get_permissions(self):

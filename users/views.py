@@ -1,12 +1,25 @@
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework import generics, filters
 from django_filters.rest_framework import DjangoFilterBackend
 from .models import User, Payment
 from .serializers import UserSerializer, PaymentSerializer
+from .permissions import IsProfileOwner
+
 
 class UserRetrieveUpdateDestroyAPIView(generics.RetrieveUpdateDestroyAPIView):
     queryset = User.objects.all()
     serializer_class = UserSerializer
+
+    def get_permissions(self):
+        if self.request.user.is_staff:
+            return [IsAuthenticated()]
+        return [IsAuthenticated(), IsProfileOwner()]
+
+    def get_queryset(self):
+        if self.request.user.is_staff:
+            return User.objects.all()
+        return User.objects.filter(pk=self.request.user.pk)
+
 
 class PaymentListView(generics.ListAPIView):
     queryset = Payment.objects.all()
@@ -14,6 +27,7 @@ class PaymentListView(generics.ListAPIView):
     filter_backends = [DjangoFilterBackend, filters.OrderingFilter]
     filterset_fields = ['course', 'lesson', 'payment_method']
     ordering_fields = ['payment_date']
+
 
 class UserCreateAPIView(generics.CreateAPIView):
     queryset = User.objects.all()
@@ -23,3 +37,4 @@ class UserCreateAPIView(generics.CreateAPIView):
     def perform_create(self, serializer):
         email = serializer.validated_data.get('email')
         serializer.save(username=email)
+        
