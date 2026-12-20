@@ -63,7 +63,7 @@
 poetry run coverage run --source='.' manage.py test
 poetry run coverage report > coverage.txt
 ```
-## Покрытие тестами — 95%.
+## Покрытие тестами — 92%.
 Отчёт сохранён в coverage.txt.
 
 ## Права доступа

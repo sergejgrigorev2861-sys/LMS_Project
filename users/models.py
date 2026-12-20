@@ -33,6 +33,7 @@ class Payment(models.Model):
     stripe_product_id = models.CharField(max_length=255, blank=True, null=True, verbose_name='ID продукта Stripe')
     stripe_price_id = models.CharField(max_length=255, blank=True, null=True, verbose_name='ID цены Stripe')
     stripe_session_id = models.CharField(max_length=255, blank=True, null=True, verbose_name='ID сессии Stripe')
+    status = models.CharField(max_length=50, verbose_name='Статус платежа', blank=True, null=True)
 
     def __str__(self):
         return f'Платеж {self.id} от {self.user.email} на сумму {self.amount}'
