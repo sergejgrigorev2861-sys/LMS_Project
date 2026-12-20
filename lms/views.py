@@ -1,15 +1,19 @@
 from rest_framework import viewsets, generics
-from .models import Course, Lesson
+from .models import Course, Lesson, Subscription
 from .serializers import CourseSerializer, LessonSerializer
-from django.shortcuts import render
+from django.shortcuts import render, get_object_or_404
 from .permissions import IsModerator, IsNotModerator, IsOwner, IsModeratorOrOwner
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.exceptions import PermissionDenied
+from rest_framework.views import APIView
+from rest_framework.response import Response
+from .paginators import StandardResultsSetPagination
 
 
 # ViewSet для курса (полный CRUD)
 class CourseViewSet(viewsets.ModelViewSet):
     serializer_class = CourseSerializer
+    pagination_class = StandardResultsSetPagination
 
     def get_queryset(self):
         if self.request.user.groups.filter(name='Модераторы').exists():
@@ -30,6 +34,7 @@ class CourseViewSet(viewsets.ModelViewSet):
 # Generic-классы для урока (полный CRUD)
 class LessonListCreateView(generics.ListCreateAPIView):
     serializer_class = LessonSerializer
+    pagination_class = StandardResultsSetPagination
 
     def get_queryset(self):
         if self.request.user.groups.filter(name='Модераторы').exists():
@@ -66,3 +71,20 @@ class LessonRetrieveUpdateDestroyView(generics.RetrieveUpdateDestroyAPIView):
 
 def home(request):
     return render(request, 'lms/home.html')
+
+
+class SubscriptionAPIView(APIView):
+    def post(self, request, *args, **kwargs):
+        user = request.user
+        course_id = request.data.get('course_id')
+        course = get_object_or_404(Course, id=course_id)
+        sub_item = Subscription.objects.filter(user=user, course=course)
+
+        if sub_item.exists():
+            sub_item.delete()
+            message = 'Подписка удалена'
+        else:
+            Subscription.objects.create(user=user, course=course)
+            message = 'Подписка добавлена'
+
+        return Response({"message": message})
