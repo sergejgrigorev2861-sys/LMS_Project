@@ -73,5 +73,16 @@ poetry run coverage report > coverage.txt
 
 Суперпользователь — доступ ко всему.
 
+## Документация
+- Swagger UI: `/api/docs/`
+- OpenAPI схема: `/api/schema/`
+
+## Интеграция со Stripe
+- Оплата курсов через Stripe Checkout (тестовый режим).
+- `POST /api/payments/create/` — создать платёж, вернуть `payment_url`.
+- `GET /api/payments/status/<payment_id>/` — проверить статус платежа.
+- После оплаты редирект на `/api/payments/success/`.
+- Все ID Stripe (`product_id`, `price_id`, `session_id`) сохраняются в модели `Payment`.
+
 ## Лицензия
 MIT
