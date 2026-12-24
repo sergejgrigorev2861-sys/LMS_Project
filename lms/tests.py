@@ -6,6 +6,9 @@ from users.models import User
 from django.contrib.auth.models import Group
 from .validators import validate_youtube_link
 from django.core.exceptions import ValidationError
+from unittest.mock import patch, MagicMock
+from .services import create_product, create_price, create_checkout_session, retrieve_session, StripeError
+import stripe
 
 
 class ValidatorTestCase(TestCase):
@@ -158,3 +161,34 @@ class LessonAPITestCase(TestCase):
 
     def test_lesson_str(self):
         self.assertEqual(str(self.lesson), 'Тестовый урок')
+
+
+class StripeServicesTestCase(TestCase):
+    @patch('lms.services.stripe.Product.create')
+    def test_create_product(self, mock_create):
+        mock_create.return_value = MagicMock(id='prod_123')
+        result = create_product('Курс')
+        self.assertEqual(result.id, 'prod_123')
+
+    @patch('lms.services.stripe.Price.create')
+    def test_create_price(self, mock_create):
+        mock_create.return_value = MagicMock(id='price_123')
+        result = create_price('prod_123', 1000)
+        self.assertEqual(result.id, 'price_123')
+
+    @patch('lms.services.stripe.checkout.Session.create')
+    def test_create_checkout_session(self, mock_create):
+        mock_create.return_value = MagicMock(id='cs_test_123', url='https://checkout.stripe.com/...')
+        result = create_checkout_session('price_123', 'https://example.com/success', 'https://example.com/cancel')
+        self.assertEqual(result.id, 'cs_test_123')
+
+    @patch('lms.services.stripe.checkout.Session.retrieve')
+    def test_retrieve_session(self, mock_retrieve):
+        mock_retrieve.return_value = MagicMock(payment_status='paid')
+        result = retrieve_session('cs_test_123')
+        self.assertEqual(result.payment_status, 'paid')
+
+    @patch('lms.services.stripe.Product.create', side_effect=stripe.error.StripeError('Ошибка'))
+    def test_create_product_error(self, mock_create):
+        with self.assertRaises(StripeError):
+            create_product('Курс')

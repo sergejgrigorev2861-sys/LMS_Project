@@ -29,6 +29,11 @@ class Payment(models.Model):
     lesson = models.ForeignKey('lms.Lesson', on_delete=models.SET_NULL, verbose_name='Оплаченный урок', blank=True, null=True)
     amount = models.DecimalField(max_digits=10, decimal_places=2, verbose_name='Сумма оплаты')
     payment_method = models.CharField(max_length=20, choices=PAYMENT_METHOD_CHOICES, verbose_name='Способ оплаты')
+    payment_url = models.URLField(max_length=500, verbose_name='Ссылка на оплату', blank=True, null=True)
+    stripe_product_id = models.CharField(max_length=255, blank=True, null=True, verbose_name='ID продукта Stripe')
+    stripe_price_id = models.CharField(max_length=255, blank=True, null=True, verbose_name='ID цены Stripe')
+    stripe_session_id = models.CharField(max_length=255, blank=True, null=True, verbose_name='ID сессии Stripe')
+    status = models.CharField(max_length=50, verbose_name='Статус платежа', blank=True, null=True)
 
     def __str__(self):
         return f'Платеж {self.id} от {self.user.email} на сумму {self.amount}'

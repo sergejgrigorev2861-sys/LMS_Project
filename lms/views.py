@@ -8,6 +8,11 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from .paginators import StandardResultsSetPagination
+from .services import create_product, create_price, create_checkout_session
+from users.models import Payment
+from django.http import HttpResponse
+from .services import retrieve_session
+from drf_spectacular.utils import extend_schema, OpenApiParameter, OpenApiResponse
 
 
 # ViewSet для курса (полный CRUD)
@@ -74,6 +79,11 @@ def home(request):
 
 
 class SubscriptionAPIView(APIView):
+    @extend_schema(
+        request={'application/json': {'type': 'object', 'properties': {'course_id': {'type': 'integer'}}}},
+        responses={200: OpenApiResponse(description='Подписка добавлена/удалена')},
+        description='Подписка или отписка от курса',
+    )
     def post(self, request, *args, **kwargs):
         user = request.user
         course_id = request.data.get('course_id')
@@ -88,3 +98,63 @@ class SubscriptionAPIView(APIView):
             message = 'Подписка добавлена'
 
         return Response({"message": message})
+
+class PaymentAPIView(APIView):
+    @extend_schema(
+        request={'application/json': {'type': 'object', 'properties': {'course_id': {'type': 'integer'}}}},
+        responses={200: OpenApiResponse(description='Ссылка на оплату')},
+        description='Создание платежа через Stripe',
+    )
+    def post(self, request, *args, **kwargs):
+        course_id = request.data.get('course_id')
+        course = get_object_or_404(Course, id=course_id)
+
+        product = create_product(name=course.title)
+        price = create_price(product_id=product.id, amount=int(course.price * 100))
+
+        success_url = request.build_absolute_uri('/api/payments/success/')
+        cancel_url = request.build_absolute_uri('/api/payments/cancel/')
+        session = create_checkout_session(
+            price_id=price.id,
+            success_url=success_url,
+            cancel_url=cancel_url,
+        )
+
+        Payment.objects.create(
+            user=request.user,
+            course=course,
+            amount=course.price,
+            payment_method='transfer',
+            payment_url=session.url,
+            stripe_product_id=product.id,
+            stripe_price_id=price.id,
+            stripe_session_id=session.id,
+        )
+
+        return Response({'payment_url': session.url})
+
+def payment_success(request):
+    return HttpResponse('Оплата прошла успешно!')
+
+def payment_cancel(request):
+    return HttpResponse('Оплата отменена.')
+
+class PaymentStatusAPIView(APIView):
+    @extend_schema(
+        parameters=[OpenApiParameter('payment_id', int, OpenApiParameter.PATH)],
+        responses={200: OpenApiResponse(description='Статус платежа')},
+        description='Проверка статуса платежа в Stripe',
+    )
+    def get(self, request, payment_id):
+        payment = get_object_or_404(Payment, id=payment_id)
+        if not payment.stripe_session_id:
+            return Response({'error': 'У платежа нет сессии Stripe'}, status=400)
+
+        session = retrieve_session(payment.stripe_session_id)
+        payment.status = session.payment_status
+        payment.save()
+
+        return Response({
+            'payment_status': session.payment_status,
+            'payment_id': payment.id,
+        })
