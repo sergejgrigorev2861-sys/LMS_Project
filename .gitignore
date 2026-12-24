@@ -34,3 +34,4 @@ poetry.toml
 Thumbs.db
 data.json
 .coverage
+celerybeat-schedule*

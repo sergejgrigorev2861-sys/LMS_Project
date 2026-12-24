@@ -9,6 +9,16 @@ from django.core.exceptions import ValidationError
 from unittest.mock import patch, MagicMock
 from .services import create_product, create_price, create_checkout_session, retrieve_session, StripeError
 import stripe
+from datetime import timedelta
+from django.contrib.auth import get_user_model
+from django.core import mail
+from django.test import TestCase
+from django.utils import timezone
+
+from lms.models import Subscription
+from lms.tasks import deactivate_inactive_users, send_course_update_email
+
+User = get_user_model()
 
 
 class ValidatorTestCase(TestCase):
@@ -192,3 +202,66 @@ class StripeServicesTestCase(TestCase):
     def test_create_product_error(self, mock_create):
         with self.assertRaises(StripeError):
             create_product('Курс')
+
+class DeactivateInactiveUsersTaskTests(TestCase):
+    def test_old_user_deactivated(self):
+        user = User.objects.create(email="old@test.com")
+        user.last_login = timezone.now() - timedelta(days=60)
+        user.save()
+
+        result = deactivate_inactive_users()
+        user.refresh_from_db()
+
+        self.assertFalse(user.is_active)
+        self.assertIn("1", result)
+
+    def test_recent_user_not_deactivated(self):
+        user = User.objects.create(email="fresh@test.com")
+        user.last_login = timezone.now()
+        user.save()
+
+        deactivate_inactive_users()
+        user.refresh_from_db()
+
+        self.assertTrue(user.is_active)
+
+    def test_never_logged_in_not_deactivated(self):
+        user = User.objects.create(email="newbie@test.com")
+
+        deactivate_inactive_users()
+        user.refresh_from_db()
+
+        self.assertTrue(user.is_active)
+
+
+class SendCourseUpdateEmailTaskTests(TestCase):
+    def test_email_sent_to_subscriber(self):
+        course = Course.objects.create(title="Тест")
+        user = User.objects.create(email="sub@test.com")
+        Subscription.objects.create(user=user, course=course)
+
+        Course.objects.filter(pk=course.pk).update(updated_at=timezone.now())
+
+        send_course_update_email(course.id)
+
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, ["sub@test.com"])
+
+    def test_old_update_no_email(self):
+        course = Course.objects.create(title="Тест")
+        user = User.objects.create(email="sub@test.com")
+        Subscription.objects.create(user=user, course=course)
+
+        Course.objects.filter(pk=course.pk).update(
+            updated_at=timezone.now() - timedelta(hours=10)
+        )
+
+        send_course_update_email(course.id)
+
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_missing_course_silently_returns(self):
+        result = send_course_update_email(999999)
+
+        self.assertIsNone(result)
+
