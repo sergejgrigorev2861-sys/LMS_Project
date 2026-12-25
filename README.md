@@ -13,16 +13,25 @@
 - python-dotenv (работа с переменными окружения)
 - django-filter (фильтрация)
 - coverage (тестирование)
+- pytest, pytest-django (запуск тестов), coverage (покрытие)
 
 ## Установка и запуск
 
 1. Клонируйте репозиторий.
 2. Установите зависимости: `poetry install`.
-3. Создайте файл `.env` в корне проекта (по примеру `.env.example`) и укажите данные для подключения к PostgreSQL.
+3. Создайте файл `.env` в корне проекта (по примеру `.env.example`) и укажите данные для подключения к PostgreSQL и Redis.
 4. Создайте базу данных `lms_db` в PostgreSQL (если её нет).
 5. Примените миграции: `poetry run python manage.py migrate`.
 6. Загрузите фикстуры (группа «Модераторы»): `poetry run python manage.py loaddata lms/fixtures/groups.json`.
-7. Запустите сервер: `poetry run python manage.py runserver`.
+7. Запустите Redis (если не запущен).
+8. Запустите сервер: `poetry run python manage.py runserver`.
+9. Запустите воркер Celery: `poetry run celery -A config worker -l info -P eventlet`.
+10. Запустите планировщик Celery Beat: `poetry run celery -A config beat -l info`.
+
+## Асинхронные и периодические задачи (Celery)
+
+- **Рассылка подписчикам** — при обновлении курса всем пользователям, подписанным на него, отправляется письмо. Отправка уходит в Celery через сигнал `post_save`, повторно (на 4-часовом интервале) курс уведомлением не задевается.
+- **Деактивация неактивных пользователей** — периодическая задача Celery Beat: каждый день в 03:00 пользователи, не входившие в систему более 30 дней, деактивируются (`is_active = False`).
 
 ## Структура проекта
 - `lms/` — приложение для курсов и уроков (модели, сериализаторы, ViewSet и Generic-классы, валидаторы, пагинация).
@@ -63,7 +72,7 @@
 poetry run coverage run --source='.' manage.py test
 poetry run coverage report > coverage.txt
 ```
-## Покрытие тестами — 92%.
+## Покрытие тестами — 93%.
 Отчёт сохранён в coverage.txt.
 
 ## Права доступа

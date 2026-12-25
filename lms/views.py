@@ -13,7 +13,7 @@ from users.models import Payment
 from django.http import HttpResponse
 from .services import retrieve_session
 from drf_spectacular.utils import extend_schema, OpenApiParameter, OpenApiResponse
-
+from .tasks import send_course_update_email
 
 # ViewSet для курса (полный CRUD)
 class CourseViewSet(viewsets.ModelViewSet):
@@ -34,6 +34,10 @@ class CourseViewSet(viewsets.ModelViewSet):
         elif self.action in ['update', 'partial_update']:
             return [IsAuthenticated(), IsModeratorOrOwner()]
         return [IsAuthenticated(), IsModeratorOrOwner()]
+
+    def perform_update(self, serializer):
+        course = serializer.save()
+        send_course_update_email.delay(course.id)
 
 
 # Generic-классы для урока (полный CRUD)

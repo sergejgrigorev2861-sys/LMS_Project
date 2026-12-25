@@ -16,10 +16,22 @@ dependencies = [
     "djangorestframework-simplejwt (>=5.5.1,<6.0.0)",
     "coverage (>=7.18.0,<8.0.0)",
     "drf-spectacular (>=0.30.0,<0.31.0)",
-    "stripe (>=17.2.0,<18.0.0)"
+    "stripe (>=17.2.0,<18.0.0)",
+    "celery (>=5.7.0,<6.0.0)",
+    "redis (>=8.2.1,<9.0.0)",
+    "packaging (>=26.4,<27.0)",
+    "eventlet (>=0.41.4,<0.42.0)",
+    "celery-types (>=0.26.0,<0.27.0)",
+    "pytest (>=9.2.0,<10.0.0)",
+    "pytest-django (>=4.14.0,<5.0.0)"
 ]
 
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]
 build-backend = "poetry.core.masonry.api"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+testpaths = ["lms", "users"]
+python_files = ["tests.py", "test_*.py"]
