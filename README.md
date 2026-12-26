@@ -28,6 +28,16 @@
 9. Запустите воркер Celery: `poetry run celery -A config worker -l info -P eventlet`.
 10. Запустите планировщик Celery Beat: `poetry run celery -A config beat -l info`.
 
+## Запуск через Docker Compose
+
+Для запуска всех частей проекта (Django, PostgreSQL, Redis, Celery worker, Celery Beat) одной командой:
+
+1. Убедитесь, что Docker Desktop запущен.
+2. Создайте файл `.env` в корне проекта на основе `.env.example`:
+   ```
+   cp .env.example .env
+   ```
+
 ## Асинхронные и периодические задачи (Celery)
 
 - **Рассылка подписчикам** — при обновлении курса всем пользователям, подписанным на него, отправляется письмо. Отправка уходит в Celery через сигнал `post_save`, повторно (на 4-часовом интервале) курс уведомлением не задевается.
