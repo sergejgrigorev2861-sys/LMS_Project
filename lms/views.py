@@ -1,19 +1,21 @@
-from rest_framework import viewsets, generics
-from .models import Course, Lesson, Subscription
-from .serializers import CourseSerializer, LessonSerializer
-from django.shortcuts import render, get_object_or_404
-from .permissions import IsModerator, IsNotModerator, IsOwner, IsModeratorOrOwner
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.exceptions import PermissionDenied
-from rest_framework.views import APIView
-from rest_framework.response import Response
-from .paginators import StandardResultsSetPagination
-from .services import create_product, create_price, create_checkout_session
-from users.models import Payment
 from django.http import HttpResponse
-from .services import retrieve_session
-from drf_spectacular.utils import extend_schema, OpenApiParameter, OpenApiResponse
+from django.shortcuts import get_object_or_404, render
+from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
+from rest_framework import generics, viewsets
+from rest_framework.exceptions import PermissionDenied
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from users.models import Payment
+
+from .models import Course, Lesson, Subscription
+from .paginators import StandardResultsSetPagination
+from .permissions import IsModeratorOrOwner, IsNotModerator, IsOwner
+from .serializers import CourseSerializer, LessonSerializer
+from .services import create_checkout_session, create_price, create_product, retrieve_session
 from .tasks import send_course_update_email
+
 
 # ViewSet для курса (полный CRUD)
 class CourseViewSet(viewsets.ModelViewSet):

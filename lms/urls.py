@@ -1,8 +1,14 @@
-from django.urls import path, include
+from django.urls import include, path
 from rest_framework.routers import DefaultRouter
-from . import views
-from .views import SubscriptionAPIView, PaymentAPIView, payment_success, payment_cancel, PaymentStatusAPIView
 
+from . import views
+from .views import (
+    PaymentAPIView,
+    PaymentStatusAPIView,
+    SubscriptionAPIView,
+    payment_cancel,
+    payment_success,
+)
 
 router = DefaultRouter()
 router.register(r'courses', views.CourseViewSet, basename='course')
