@@ -1,9 +1,10 @@
-from rest_framework.permissions import AllowAny, IsAuthenticated
-from rest_framework import generics, filters
 from django_filters.rest_framework import DjangoFilterBackend
-from .models import User, Payment
-from .serializers import UserSerializer, PaymentSerializer
+from rest_framework import filters, generics
+from rest_framework.permissions import AllowAny, IsAuthenticated
+
+from .models import Payment, User
 from .permissions import IsProfileOwner
+from .serializers import PaymentSerializer, UserSerializer
 
 
 class UserRetrieveUpdateDestroyAPIView(generics.RetrieveUpdateDestroyAPIView):

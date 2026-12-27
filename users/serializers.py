@@ -1,5 +1,7 @@
 from rest_framework import serializers
-from .models import User, Payment
+
+from .models import Payment, User
+
 
 class UserSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, required=True, min_length=8)

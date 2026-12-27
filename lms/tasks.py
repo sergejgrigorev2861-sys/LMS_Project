@@ -1,9 +1,12 @@
+from datetime import timedelta
+
 from celery import shared_task
 from django.core.mail import send_mail
 from django.utils import timezone
-from datetime import timedelta
-from .models import Subscription, Course
+
 from users.models import User
+
+from .models import Course, Subscription
 
 
 @shared_task

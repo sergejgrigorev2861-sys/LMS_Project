@@ -1,6 +1,8 @@
 from rest_framework import serializers
-from .validators import validate_youtube_link
+
 from .models import Course, Lesson, Subscription
+from .validators import validate_youtube_link
+
 
 class LessonSerializer(serializers.ModelSerializer):
     video_url = serializers.URLField(validators=[validate_youtube_link], required=False, allow_null=True)

@@ -1,22 +1,27 @@
-from django.test import TestCase
-from rest_framework.test import APIClient
-from rest_framework import status
-from .models import Course, Lesson, Subscription
-from users.models import User
-from django.contrib.auth.models import Group
-from .validators import validate_youtube_link
-from django.core.exceptions import ValidationError
-from unittest.mock import patch, MagicMock
-from .services import create_product, create_price, create_checkout_session, retrieve_session, StripeError
-import stripe
 from datetime import timedelta
+from unittest.mock import MagicMock, patch
+
+import stripe
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.core import mail
+from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.utils import timezone
+from rest_framework import status
+from rest_framework.test import APIClient
 
-from lms.models import Subscription
 from lms.tasks import deactivate_inactive_users, send_course_update_email
+
+from .models import Course, Lesson, Subscription
+from .services import (
+    StripeError,
+    create_checkout_session,
+    create_price,
+    create_product,
+    retrieve_session,
+)
+from .validators import validate_youtube_link
 
 User = get_user_model()
 
@@ -264,4 +269,3 @@ class SendCourseUpdateEmailTaskTests(TestCase):
         result = send_course_update_email(999999)
 
         self.assertIsNone(result)
-
