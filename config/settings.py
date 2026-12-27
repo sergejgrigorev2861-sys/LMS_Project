@@ -135,7 +135,6 @@ STATIC_URL = 'static/'
 
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
-
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
@@ -184,5 +183,3 @@ CELERY_BEAT_SCHEDULE = {
         'schedule': crontab(hour=3, minute=0),  # каждый день в 03:00,
     },
 }
-
-STATIC_ROOT = BASE_DIR / "staticfiles"

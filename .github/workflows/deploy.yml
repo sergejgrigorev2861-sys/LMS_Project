@@ -85,4 +85,5 @@ jobs:
             git reset --hard origin/main
             poetry install --no-root --no-ansi
             poetry run python manage.py migrate
+            poetry run python manage.py collectstatic --noinput
             sudo systemctl restart lms.service
