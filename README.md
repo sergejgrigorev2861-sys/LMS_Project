@@ -103,5 +103,26 @@ poetry run coverage report > coverage.txt
 - После оплаты редирект на `/api/payments/success/`.
 - Все ID Stripe (`product_id`, `price_id`, `session_id`) сохраняются в модели `Payment`.
 
+## Деплой на удалённый сервер
+
+Приложение развёрнуто на сервере Ubuntu 24.04 (Yandex Cloud) по адресу: `http://51.250.42.65/`.
+
+### Сервер
+- Python 3.14, Poetry, PostgreSQL 16, Redis.
+- Gunicorn запущен как systemd-сервис `lms.service`.
+- Nginx настроен как reverse proxy (порт 80) на unix-сокет Gunicorn.
+- Автоперезапуск сервиса при падении обеспечивает systemd.
+
+### GitHub Actions
+Workflow `.github/workflows/deploy.yml` запускается при push и pull request:
+1. **lint** — проверка стиля кода через `ruff`.
+2. **test** — запуск тестов (`pytest`) с PostgreSQL и Redis-сервисами.
+3. **deploy** — деплой на сервер по SSH (только для ветки `main` после успешных тестов).
+
+Для деплоя используются GitHub Secrets: `SSH_HOST`, `SSH_USER`, `SSH_KEY`.
+
+### Переменные окружения
+Все чувствительные данные хранятся в `.env` (не попадает в git). Пример — в `.env.template`.
+
 ## Лицензия
 MIT
