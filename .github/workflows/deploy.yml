@@ -81,7 +81,8 @@ jobs:
           key: ${{ secrets.SSH_KEY }}
           script: |
             cd ~/LMS_Project
-            git pull origin main
+            git fetch origin main
+            git reset --hard origin/main
             poetry install --no-root --no-ansi
             poetry run python manage.py migrate
             sudo systemctl restart lms.service
