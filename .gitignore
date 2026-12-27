@@ -22,6 +22,7 @@ staticfiles/
 .env
 .env.*
 !.env.example
+!.env.template
 
 # IDE (PyCharm, VS Code)
 .idea/
