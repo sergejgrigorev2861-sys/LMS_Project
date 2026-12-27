@@ -45,4 +45,4 @@ dev = [
 line-length = 100
 
 [tool.ruff.lint]
-ignore = ["RUF012"]
+ignore = ["RUF012", "EXE001"]
